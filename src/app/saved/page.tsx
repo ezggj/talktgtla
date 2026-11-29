@@ -1,5 +1,5 @@
-import { SavedPage } from '@/components/tonight/saved'
+import { RetiredEat } from '@/components/cut/retired'
 
 export default function Page() {
-  return <SavedPage />
+  return <RetiredEat />
 }

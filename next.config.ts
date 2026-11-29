@@ -50,6 +50,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [{ source: "/shop/:id", destination: "/shop", permanent: false }]
+  },
   async headers() {
     return [
       {

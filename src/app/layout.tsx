@@ -3,30 +3,30 @@ import { GeistSans } from 'geist/font/sans'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: '今晚食乜',
-  description: '香港食店名單，資料來自 OpenStreetMap。可能冇 Google 地圖咁齊。訂位只係記喺呢部機。',
-  applicationName: '今晚食乜',
+  title: '出片啦',
+  description: '香港短片剪輯台。寫大綱就砌，有片就剪走多餘同落字幕。而家可以喺瀏覽器試。',
+  applicationName: '出片啦',
   metadataBase: new URL('https://talktgtla.com'),
   openGraph: {
-    title: '今晚食乜',
-    description: '香港食店名單，資料來自 OpenStreetMap。可能冇 Google 地圖咁齊。',
+    title: '出片啦',
+    description: '香港短片剪輯台。寫大綱就砌，有片就剪走多餘。',
     url: 'https://talktgtla.com',
-    siteName: '今晚食乜',
+    siteName: '出片啦',
     locale: 'zh_HK',
     type: 'website',
-    images: [{ url: '/og.png', width: 1200, height: 630, alt: '今晚食乜' }],
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: '出片啦' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: '今晚食乜',
-    description: '香港食店名單，資料來自 OpenStreetMap。可能冇 Google 地圖咁齊。',
+    title: '出片啦',
+    description: '香港短片剪輯台。寫大綱就砌，有片就剪走多餘。',
     images: ['/og.png'],
   },
   manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: '今晚食乜',
+    title: '出片啦',
   },
   icons: {
     icon: [
@@ -41,10 +41,9 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#f6efe6',
+  themeColor: '#16130f',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: 'cover',
 }
 

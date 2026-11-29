@@ -5,10 +5,10 @@ import './city.css'
 export function RetiredNotice() {
   return (
     <main className="retired">
-      <p>試盤</p>
+      <p>舊版</p>
       <h1>呢版已經收檔</h1>
-      <p>我座城同健身都收埋咗。而家個網係模擬盤，用虛擬資金。</p>
-      <Link href="/">返去試盤</Link>
+      <p>健身、傾偈、我座城、試盤同今晚食乜都收埋咗。而家個網係出片啦。</p>
+      <Link href="/">返去出片啦</Link>
     </main>
   )
 }

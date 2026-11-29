@@ -1,5 +1,5 @@
-import { TonightHome } from '@/components/tonight/home'
+import { Landing } from '@/components/cut/landing'
 
 export default function Home() {
-  return <TonightHome />
+  return <Landing />
 }
