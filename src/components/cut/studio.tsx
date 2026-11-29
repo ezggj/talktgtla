@@ -69,8 +69,8 @@ export function Studio() {
   const exportCut = async () => {
     const sheet = cutSheet(spans, cut)
     const canvas = document.createElement('canvas')
-    canvas.width = 720
-    canvas.height = 1280
+    canvas.width = 960
+    canvas.height = 540
     const ctx = canvas.getContext('2d')
     const mime = typeof MediaRecorder !== 'undefined' ? MediaRecorder.isTypeSupported('video/webm') : false
     if (!ctx || !mime || typeof canvas.captureStream !== 'function') {
@@ -118,7 +118,7 @@ export function Studio() {
         </Link>
       </header>
       <div className="studio">
-        <ReelStage spans={spans} cut={cut} onToggleCut={() => setCut((value) => !value)} portrait />
+        <ReelStage spans={spans} cut={cut} onToggleCut={() => setCut((value) => !value)} />
         <div className="studio-side">
           <div className="mode" role="tablist">
             <button type="button" className={mode === 'outline' ? 'on' : ''} onClick={() => setMode('outline')}>

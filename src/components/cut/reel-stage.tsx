@@ -4,20 +4,17 @@ import { useEffect, useRef, useState } from 'react'
 import { drawFrame } from '@/cut/draw'
 import { sourceAt, timelineDuration, type Span } from '@/cut/model'
 
-function tc(seconds: number): string {
-  const frames = Math.max(0, Math.floor(seconds * 24))
-  const f = frames % 24
-  const s = Math.floor(frames / 24) % 60
-  const m = Math.floor(frames / 1440)
-  const pad = (value: number) => value.toString().padStart(2, '0')
-  return `00:${pad(m)}:${pad(s)}:${pad(f)}`
+function clock(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds))
+  const minutes = Math.floor(whole / 60)
+  const secs = whole % 60
+  return `${minutes}:${secs.toString().padStart(2, '0')}`
 }
 
 export function ReelStage({
   spans,
   cut,
   onToggleCut,
-  portrait = false,
 }: {
   spans: Span[]
   cut: boolean
@@ -30,6 +27,8 @@ export function ReelStage({
   const duration = timelineDuration(spans, cut)
   const frame = sourceAt(spans, Math.min(time, Math.max(0, duration - 0.001)), cut)
   const shape = spans.map((span) => `${span.id}:${span.mark}:${span.start}:${span.end}`).join('|')
+  const sourceEnd = spans.reduce((max, span) => Math.max(max, span.end), 1)
+  const play = frame ? (frame.source / sourceEnd) * 100 : 0
 
   useEffect(() => {
     setTime(0)
@@ -66,6 +65,7 @@ export function ReelStage({
   }, [playing, duration])
 
   const seek = (span: Span) => {
+    if (cut && span.mark !== 'keep') return
     let cursor = 0
     for (const item of spans) {
       if (cut && item.mark !== 'keep') continue
@@ -78,36 +78,32 @@ export function ReelStage({
   }
 
   return (
-    <div className={portrait ? 'stage portrait' : 'stage'}>
+    <div className="stage">
       <div className="monitor">
-        <span className="hud tl" />
-        <span className="hud tr" />
-        <span className="hud bl" />
-        <span className="hud br" />
-        <span className="rec-dot">{playing ? 'REC' : 'STANDBY'}</span>
-        <span className="tc">{tc(time)}</span>
-        <canvas ref={canvasRef} width={720} height={portrait ? 1280 : 405} aria-label="成片預覽" />
+        <canvas ref={canvasRef} width={960} height={540} aria-label="成片預覽" />
+        <span className="player-time">
+          {clock(time)} / {clock(duration)}
+        </span>
       </div>
       <div className="transport">
         <button type="button" onClick={() => setPlaying((value) => !value)}>
           {playing ? '暫停' : '播放'}
         </button>
-        <span className="tc">{tc(time)} / {tc(duration)}</span>
         {onToggleCut ? (
-          <>
+          <div className="seg">
             <button type="button" className={cut ? '' : 'on'} onClick={() => cut && onToggleCut()}>
               剪前
             </button>
             <button type="button" className={cut ? 'on' : ''} onClick={() => !cut && onToggleCut()}>
               剪後
             </button>
-          </>
+          </div>
         ) : null}
       </div>
-      <div className="lanes" style={{ ['--play' as string]: `${duration ? (time / duration) * 100 : 0}%` }}>
-        <Lane label="V1 畫面" spans={spans} cut={cut} activeId={frame?.span.id} onSeek={seek} kind="video" />
-        <Lane label="A1 聲" spans={spans} cut={cut} activeId={frame?.span.id} onSeek={seek} kind="audio" />
-        <Lane label="S1 字幕" spans={spans} cut={cut} activeId={frame?.span.id} onSeek={seek} kind="caption" />
+      <div className="lanes">
+        <Lane label="畫面" spans={spans} cut={cut} sourceEnd={sourceEnd} activeId={frame?.span.id} play={play} onSeek={seek} kind="video" />
+        <Lane label="聲" spans={spans} cut={cut} sourceEnd={sourceEnd} activeId={frame?.span.id} play={play} onSeek={seek} kind="audio" />
+        <Lane label="字幕" spans={spans} cut={cut} sourceEnd={sourceEnd} activeId={frame?.span.id} play={play} onSeek={seek} kind="caption" />
       </div>
     </div>
   )
@@ -117,14 +113,18 @@ function Lane({
   label,
   spans,
   cut,
+  sourceEnd,
   activeId,
+  play,
   onSeek,
   kind,
 }: {
   label: string
   spans: Span[]
   cut: boolean
+  sourceEnd: number
   activeId?: string
+  play: number
   onSeek: (span: Span) => void
   kind: 'video' | 'audio' | 'caption'
 }) {
@@ -132,19 +132,22 @@ function Lane({
     <div className="lane">
       <span>{label}</span>
       <div className="lane-track" role="list">
+        <i className="playhead" style={{ left: `${play}%` }} />
         {spans.map((span) => {
           if (kind === 'caption' && !span.caption) return null
-          const hidden = cut && span.mark !== 'keep'
+          const dropped = cut && span.mark !== 'keep'
+          const left = (span.start / sourceEnd) * 100
+          const width = ((span.end - span.start) / sourceEnd) * 100
           return (
             <button
               key={`${kind}-${span.id}`}
               type="button"
               role="listitem"
-              className={`clip ${span.mark} ${kind}${hidden ? ' hide' : ''}${activeId === span.id ? ' now' : ''}`}
-              style={{ flexGrow: hidden ? 0.35 : span.end - span.start }}
+              className={`clip ${span.mark} ${kind}${dropped ? ' hide' : ''}${activeId === span.id ? ' now' : ''}`}
+              style={{ left: `${left}%`, width: `${width}%` }}
               onClick={() => onSeek(span)}
             >
-              {kind === 'audio' ? <i className="wave" /> : kind === 'caption' ? span.caption : span.label}
+              {kind === 'audio' ? <i className="wave" style={{ height: `${8 + (span.label.length % 5) * 3}px` }} /> : kind === 'caption' ? span.caption : span.label}
             </button>
           )
         })}
