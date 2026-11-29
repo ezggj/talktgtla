@@ -33,12 +33,20 @@ export function Landing() {
     <div className="reel-app">
       {intro ? (
         <div className="intro" role="dialog" aria-label="開場">
+          <span className="hud tl" />
+          <span className="hud tr" />
+          <span className="hud bl" />
+          <span className="hud br" />
           <button className="skip" type="button" onClick={skip}>
             跳過
           </button>
-          <div>
-            <p>街燈亮咗</p>
+          <div className="intro-frame">
+            <p className="rec-pill">
+              <i />
+              REC
+            </p>
             <h1>出片啦</h1>
+            <p className="tc">00:00:02:08</p>
           </div>
         </div>
       ) : null}
@@ -50,9 +58,9 @@ export function Landing() {
       </header>
       <section className="hero">
         <div>
-          <p className="kicker">香港短片剪輯台</p>
+          <p className="kicker">AUTO-CUT · 香港</p>
           <h1>出片啦</h1>
-          <p className="lede">停太耐、講錯一次，都唔好留喺成片。寫幾句就砌到一條；有片就剪走多餘，再落字幕。</p>
+          <p className="lede">自動剪走多餘。停頓同講錯唔留喺成片。寫大綱就砌，有片就剪，字幕跟住落。</p>
           <div className="hero-actions">
             <Link className="solid" href="/studio">
               即刻試剪

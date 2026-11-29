@@ -1,4 +1,4 @@
-/** Original frame painter. No stock footage and no third-party stills. */
+/** Original frame painter. Cool studio light, no stock footage. */
 export function drawFrame(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -7,65 +7,83 @@ export function drawFrame(
   caption: string,
   local: number,
 ) {
-  const sky = ctx.createLinearGradient(0, 0, 0, height)
-  sky.addColorStop(0, scene === 'dim' ? '#1a1612' : '#2a2118')
-  sky.addColorStop(0.55, '#16130f')
-  sky.addColorStop(1, '#0e0c0a')
+  const sky = ctx.createLinearGradient(0, 0, width, height)
+  sky.addColorStop(0, '#10182c')
+  sky.addColorStop(0.5, '#070b16')
+  sky.addColorStop(1, '#120a22')
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, width, height)
 
-  const lampX = width * (0.72 + Math.sin(local * 1.3) * 0.01)
-  const lampY = height * 0.28
-  const glow = ctx.createRadialGradient(lampX, lampY, 8, lampX, lampY, width * 0.46)
-  glow.addColorStop(0, 'rgba(227, 154, 74, 0.55)')
-  glow.addColorStop(1, 'rgba(227, 154, 74, 0)')
+  const glowX = width * (0.68 + Math.sin(local) * 0.02)
+  const glowY = height * 0.32
+  const glow = ctx.createRadialGradient(glowX, glowY, 4, glowX, glowY, width * 0.55)
+  glow.addColorStop(0, 'rgba(94, 214, 255, 0.45)')
+  glow.addColorStop(0.45, 'rgba(140, 110, 255, 0.18)')
+  glow.addColorStop(1, 'rgba(94, 214, 255, 0)')
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, width, height)
 
+  ctx.strokeStyle = 'rgba(186, 230, 255, 0.35)'
+  ctx.lineWidth = 2
+  corner(ctx, 18, 18, 28, 1, 1)
+  corner(ctx, width - 18, 18, 28, -1, 1)
+  corner(ctx, 18, height - 18, 28, 1, -1)
+  corner(ctx, width - 18, height - 18, 28, -1, -1)
+
   if (scene === 'street' || scene === 'night' || scene === 'sign') {
-    ctx.fillStyle = '#c4452d'
-    roundRect(ctx, width * 0.12, height * 0.34, width * 0.34, height * 0.16, 18)
+    ctx.fillStyle = '#5ed6ff'
+    roundRect(ctx, width * 0.14, height * 0.36, width * 0.42, height * 0.14, 8)
     ctx.fill()
-    ctx.fillStyle = '#f3ecdf'
-    ctx.font = `600 ${Math.round(width * 0.055)}px Palatino, "Songti TC", serif`
-    ctx.fillText('出片啦', width * 0.16, height * 0.44)
+    ctx.fillStyle = '#071018'
+    ctx.font = `700 ${Math.round(width * 0.05)}px "PingFang HK", sans-serif`
+    ctx.fillText('出片啦', width * 0.18, height * 0.45)
   }
   if (scene === 'counter' || scene === 'bowl' || scene === 'window') {
-    ctx.fillStyle = '#e39a4a'
+    ctx.strokeStyle = '#8b6cff'
+    ctx.lineWidth = 3
     ctx.beginPath()
-    ctx.ellipse(width * 0.5, height * 0.58, width * 0.22, height * 0.08, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(243,236,223,0.45)'
-    ctx.lineWidth = 2
-    for (let i = 0; i < 3; i += 1) {
+    ctx.ellipse(width * 0.5, height * 0.56, width * 0.2, height * 0.07, 0, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(94,214,255,0.7)'
+    for (let i = 0; i < 4; i += 1) {
+      const y = height * (0.48 - i * 0.035) + Math.sin(local * 3 + i) * 4
       ctx.beginPath()
-      ctx.arc(width * 0.5, height * (0.42 - i * 0.04) - Math.sin(local * 2 + i) * 6, 18 + i * 10, Math.PI, 0)
+      ctx.moveTo(width * 0.32, y)
+      ctx.quadraticCurveTo(width * 0.5, y - 16, width * 0.68, y)
       ctx.stroke()
     }
   }
   if (scene === 'slate' || scene === 'mistake') {
-    ctx.fillStyle = '#f3ecdf'
-    roundRect(ctx, width * 0.16, height * 0.3, width * 0.68, height * 0.28, 16)
-    ctx.fill()
-    ctx.fillStyle = '#c4452d'
-    ctx.font = `700 ${Math.round(width * 0.07)}px Palatino, "Songti TC", serif`
-    ctx.fillText('再講一次', width * 0.24, height * 0.48)
+    ctx.strokeStyle = '#8b6cff'
+    ctx.strokeRect(width * 0.18, height * 0.32, width * 0.64, height * 0.26)
+    ctx.fillStyle = '#e8f6ff'
+    ctx.font = `700 ${Math.round(width * 0.06)}px "PingFang HK", sans-serif`
+    ctx.fillText('再講一次', width * 0.28, height * 0.48)
   }
   if (scene === 'dim') {
-    ctx.strokeStyle = 'rgba(227,154,74,0.35)'
+    ctx.strokeStyle = 'rgba(94,214,255,0.25)'
     ctx.beginPath()
-    ctx.moveTo(width * 0.15, height * 0.62)
-    ctx.lineTo(width * 0.85, height * 0.62)
+    ctx.moveTo(width * 0.12, height * 0.58)
+    ctx.lineTo(width * 0.88, height * 0.58)
     ctx.stroke()
   }
 
-  ctx.fillStyle = 'rgba(14,12,10,0.72)'
-  ctx.fillRect(0, height - Math.max(72, height * 0.16), width, Math.max(72, height * 0.16))
+  const bar = Math.max(64, height * 0.14)
+  ctx.fillStyle = 'rgba(4, 8, 16, 0.78)'
+  ctx.fillRect(0, height - bar, width, bar)
   if (caption) {
-    ctx.fillStyle = '#f3ecdf'
-    ctx.font = `600 ${Math.round(Math.min(width, height) * 0.045)}px "PingFang HK", "Songti TC", sans-serif`
-    ctx.fillText(caption, 28, height - Math.max(36, height * 0.07), width - 56)
+    ctx.fillStyle = '#e8f6ff'
+    ctx.font = `600 ${Math.round(Math.min(width, height) * 0.042)}px "PingFang HK", sans-serif`
+    ctx.fillText(caption, 24, height - bar * 0.42, width - 48)
   }
+}
+
+function corner(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, dx: number, dy: number) {
+  ctx.beginPath()
+  ctx.moveTo(x, y + dy * size)
+  ctx.lineTo(x, y)
+  ctx.lineTo(x + dx * size, y)
+  ctx.stroke()
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
