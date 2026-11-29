@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { sourceAt, timelineDuration, type Span } from '@/cut/model'
 import { stillFor, stillIsQuiet } from '@/cut/stills'
 
@@ -13,11 +13,14 @@ export function Player({
   spans,
   cut,
   onToggleCut,
+  videoUrl = null,
 }: {
   spans: Span[]
   cut: boolean
   onToggleCut?: () => void
+  videoUrl?: string | null
 }) {
+  const videoRef = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [still, setStill] = useState(true)
@@ -39,6 +42,19 @@ export function Player({
     setTime(0)
     setPlaying(false)
   }, [cut, shape])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !videoUrl || !frame) return
+    if (Math.abs(video.currentTime - frame.source) > 0.28) video.currentTime = frame.source
+  }, [frame?.source, videoUrl, playing])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || !videoUrl) return
+    if (playing) void video.play().catch(() => undefined)
+    else video.pause()
+  }, [playing, videoUrl])
 
   useEffect(() => {
     if (!playing) return
@@ -77,7 +93,9 @@ export function Player({
   return (
     <div className="player">
       <div className="screen">
-        {src ? (
+        {videoUrl ? (
+          <video ref={videoRef} src={videoUrl} playsInline preload="auto" />
+        ) : src ? (
           <img
             src={src}
             alt=""
@@ -156,17 +174,18 @@ function Rail({
   return (
     <div className="rail" role="list">
       {spans.map((span) => {
-        if (kind === 'caption' && !span.caption) return null
+        if (kind === 'caption' && span.mark !== 'keep') return null
         const dropped = cut && span.mark !== 'keep'
+        const caption = span.caption || '打字幕'
         return (
           <button
             key={`${kind}-${span.id}`}
             type="button"
-            className={`block ${kind} ${span.mark}${dropped ? ' off' : ''}${activeId === span.id ? ' now' : ''}`}
+            className={`block ${kind} ${span.mark}${dropped ? ' off' : ''}${activeId === span.id ? ' now' : ''}${kind === 'caption' && !span.caption ? ' empty' : ''}`}
             style={{ left: `${(span.start / sourceEnd) * 100}%`, width: `${((span.end - span.start) / sourceEnd) * 100}%` }}
             onClick={() => onSeek(span)}
           >
-            {kind === 'caption' ? span.caption : span.label}
+            {kind === 'caption' ? caption : span.label}
           </button>
         )
       })}

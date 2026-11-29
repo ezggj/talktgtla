@@ -109,6 +109,27 @@ export function outlineToSpans(text: string): Span[] {
   })
 }
 
+/** Copy only the kept ranges, in order, so an export can drop silences. */
+export function concatChannel(channel: Float32Array, sampleRate: number, spans: readonly Span[], cut: boolean): Float32Array {
+  if (sampleRate <= 0) return new Float32Array()
+  const pieces: Float32Array[] = []
+  let total = 0
+  for (const span of keptSpans(spans, cut)) {
+    const start = Math.max(0, Math.min(channel.length, Math.floor(span.start * sampleRate)))
+    const end = Math.max(start, Math.min(channel.length, Math.floor(span.end * sampleRate)))
+    if (end <= start) continue
+    pieces.push(channel.subarray(start, end))
+    total += end - start
+  }
+  const out = new Float32Array(total)
+  let offset = 0
+  for (const piece of pieces) {
+    out.set(piece, offset)
+    offset += piece.length
+  }
+  return out
+}
+
 export function cutSheet(spans: readonly Span[], cut: boolean): string {
   const rows = keptSpans(spans, cut).map((span) => {
     const caption = span.caption ? `｜${span.caption}` : ''

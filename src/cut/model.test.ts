@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cutSheet, detectSilences, keptSpans, outlineToSpans, sourceAt, spansFromSilences, timelineDuration } from './model'
+import { concatChannel, cutSheet, detectSilences, keptSpans, outlineToSpans, sourceAt, spansFromSilences, timelineDuration } from './model'
 import { SAMPLE_SPANS } from './sample'
 
 test('auto-cut drops silences and mistakes and shortens the reel', () => {
@@ -31,6 +31,18 @@ test('silence detection ignores a short dip and keeps a long quiet stretch', () 
   assert.equal(spans.some((span) => span.mark === 'silence'), true)
   assert.equal(spans.some((span) => span.mark === 'keep'), true)
   assert.equal(spansFromSilences(0, silences).length, 0)
+})
+
+test('kept audio drops the silent ranges and stays in order', () => {
+  const rate = 10
+  const channel = new Float32Array(100)
+  channel.fill(1)
+  channel.fill(0, 20, 40)
+  const spans = spansFromSilences(10, [{ start: 2, end: 4 }])
+  const cut = concatChannel(channel, rate, spans, true)
+  assert.equal(cut.length, 80)
+  assert.equal(cut.every((sample) => sample === 1), true)
+  assert.equal(concatChannel(channel, 0, spans, true).length, 0)
 })
 
 test('an outline becomes captioned beats and an empty outline stays empty', () => {
