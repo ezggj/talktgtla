@@ -1,5 +1,5 @@
-import { Studio } from '@/components/cut/studio'
+import { StudioFilm } from '@/components/film/studio'
 
 export default function StudioPage() {
-  return <Studio />
+  return <StudioFilm />
 }

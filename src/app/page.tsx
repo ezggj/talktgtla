@@ -1,5 +1,5 @@
-import { Landing } from '@/components/cut/landing'
+import { HomeFilm } from '@/components/film/home'
 
 export default function Home() {
-  return <Landing />
+  return <HomeFilm />
 }

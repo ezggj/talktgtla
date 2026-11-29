@@ -2,13 +2,11 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { drawFrame } from '@/cut/draw'
 import { cutSheet, detectSilences, outlineToSpans, sourceAt, spansFromSilences, timelineDuration, type Span } from '@/cut/model'
+import { paintStill } from '@/cut/paint'
 import { SAMPLE_NOTE, SAMPLE_SPANS } from '@/cut/sample'
-import { ReelStage } from './reel-stage'
-import './cut.css'
-
-type Mode = 'outline' | 'clip'
+import { Player } from './player'
+import './film.css'
 
 function download(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob)
@@ -19,8 +17,8 @@ function download(filename: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1500)
 }
 
-export function Studio() {
-  const [mode, setMode] = useState<Mode>('clip')
+export function StudioFilm() {
+  const [mode, setMode] = useState<'outline' | 'clip'>('clip')
   const [outline, setOutline] = useState('開門見山\n今日甜品三樣\n叫人儲存片')
   const [spans, setSpans] = useState<Span[]>(SAMPLE_SPANS)
   const [cut, setCut] = useState(true)
@@ -37,7 +35,7 @@ export function Studio() {
     setSpans(next)
     setCut(true)
     setVideoUrl(null)
-    setNote('大綱已變成鏡頭同字幕。呢條片係動畫分鏡，唔係實拍。')
+    setNote('大綱已變成鏡頭同字幕。呢條片用原創畫面砌，唔係實拍。')
   }
 
   const useSample = () => {
@@ -49,8 +47,7 @@ export function Studio() {
 
   const onFile = async (file: File | undefined) => {
     if (!file) return
-    const url = URL.createObjectURL(file)
-    setVideoUrl(url)
+    setVideoUrl(URL.createObjectURL(file))
     try {
       const audio = new AudioContext()
       const decoded = await audio.decodeAudioData(await file.arrayBuffer())
@@ -72,7 +69,7 @@ export function Studio() {
     canvas.width = 960
     canvas.height = 540
     const ctx = canvas.getContext('2d')
-    const mime = typeof MediaRecorder !== 'undefined' ? MediaRecorder.isTypeSupported('video/webm') : false
+    const mime = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('video/webm')
     if (!ctx || !mime || typeof canvas.captureStream !== 'function') {
       download('chut-pin.txt', new Blob([sheet], { type: 'text/plain' }))
       setNote('呢個瀏覽器未支援直接出片，已下載剪接表。')
@@ -80,8 +77,8 @@ export function Studio() {
     }
     const length = Math.max(0.4, duration)
     const first = sourceAt(spans, 0, cut)
-    if (first) drawFrame(ctx, canvas.width, canvas.height, first.span.scene, first.span.caption, 0)
-    const stream = canvas.captureStream(24)
+    if (first) await paintStill(ctx, canvas.width, canvas.height, first.span.scene, first.span.caption)
+    const stream = canvas.captureStream(12)
     const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' })
     const chunks: Blob[] = []
     recorder.ondataavailable = (event) => {
@@ -95,10 +92,13 @@ export function Studio() {
     await new Promise<void>((resolve) => {
       const tick = (now: number) => {
         const edit = Math.min(length, (now - started) / 1000)
-        const frame = sourceAt(spans, Math.min(edit, Math.max(0, length - 0.001)), cut)
-        if (frame) drawFrame(ctx, canvas.width, canvas.height, frame.span.scene, frame.span.caption, frame.source - frame.span.start)
-        if (edit >= length) resolve()
-        else requestAnimationFrame(tick)
+        const at = sourceAt(spans, Math.min(edit, Math.max(0, length - 0.001)), cut)
+        const next = () => (edit >= length ? resolve() : requestAnimationFrame(tick))
+        if (!at) {
+          next()
+          return
+        }
+        void paintStill(ctx, canvas.width, canvas.height, at.span.scene, at.span.caption).then(next)
       }
       requestAnimationFrame(tick)
     })
@@ -106,21 +106,21 @@ export function Studio() {
     await done
     download('chut-pin.webm', new Blob(chunks, { type: 'video/webm' }))
     download('chut-pin.txt', new Blob([sheet], { type: 'text/plain' }))
-    setNote(videoUrl ? '已下載動畫預覽同剪接表。上傳片嘅畫面未燒入成片，剪接表先係準。' : '已下載成片同剪接表。成片係瀏覽器本地砌，唔係雲端渲染。')
+    setNote(videoUrl ? '已下載畫面預覽同剪接表。上傳片嘅畫面未燒入成片，剪接表先係準。' : '已下載成片同剪接表。成片係瀏覽器本地砌，唔係雲端渲染。')
   }
 
   return (
-    <div className="reel-app">
-      <header className="top studio-head">
-        <h1 className="brand">試剪台</h1>
-        <Link className="quiet" href="/">
-          返出去片啦
+    <div className="film">
+      <header className="bar">
+        <Link href="/" className="logo">
+          試剪台
         </Link>
+        <Link href="/">返出去片啦</Link>
       </header>
-      <div className="studio">
-        <ReelStage spans={spans} cut={cut} onToggleCut={() => setCut((value) => !value)} />
-        <div className="studio-side">
-          <div className="mode" role="tablist">
+      <div className="bench">
+        <Player spans={spans} cut={cut} onToggleCut={() => setCut((value) => !value)} />
+        <section className="edits">
+          <div className="seg">
             <button type="button" className={mode === 'outline' ? 'on' : ''} onClick={() => setMode('outline')}>
               大綱出片
             </button>
@@ -129,56 +129,51 @@ export function Studio() {
             </button>
           </div>
           {mode === 'outline' ? (
-            <label>
-              一行一個鏡頭
-              <textarea value={outline} onChange={(event) => setOutline(event.target.value)} />
-            </label>
+            <>
+              <label>
+                一行一個鏡頭
+                <textarea value={outline} onChange={(event) => setOutline(event.target.value)} />
+              </label>
+              <button type="button" className="hot" onClick={applyOutline}>
+                砌一條
+              </button>
+            </>
           ) : (
-            <div className="hero-actions">
-              <button className="file-btn" type="button" onClick={useSample}>
+            <div className="actions">
+              <button type="button" onClick={useSample}>
                 用樣本
               </button>
-              <label className="file-btn">
+              <label className="upload">
                 上傳片
-                <input
-                  type="file"
-                  accept="video/*,audio/*"
-                  onChange={(event) => {
-                    void onFile(event.target.files?.[0])
-                  }}
-                />
+                <input type="file" accept="video/*,audio/*" onChange={(event) => void onFile(event.target.files?.[0])} />
               </label>
             </div>
           )}
-          {mode === 'outline' ? (
-            <button className="solid" type="button" onClick={applyOutline}>
-              砌一條
-            </button>
-          ) : null}
-          {spans
-            .filter((span) => span.mark === 'keep')
-            .map((span) => (
-              <label key={span.id}>
-                {span.label} 字幕
-                <input
-                  type="text"
-                  value={span.caption}
-                  onChange={(event) => {
-                    const value = event.target.value
-                    setSpans((current) => current.map((item) => (item.id === span.id ? { ...item, caption: value } : item)))
-                  }}
-                />
-              </label>
-            ))}
-          <button className="solid" type="button" onClick={() => void exportCut()}>
+          <div className="caps">
+            {spans
+              .filter((span) => span.mark === 'keep')
+              .map((span) => (
+                <label key={span.id}>
+                  {span.label}
+                  <input
+                    type="text"
+                    value={span.caption}
+                    onChange={(event) => {
+                      const value = event.target.value
+                      setSpans((current) => current.map((item) => (item.id === span.id ? { ...item, caption: value } : item)))
+                    }}
+                  />
+                </label>
+              ))}
+          </div>
+          <button type="button" className="hot" onClick={() => void exportCut()}>
             下載成片
           </button>
-          <p className="note">{note}</p>
-          <p className="note">剪完約 {duration.toFixed(1)} 秒。雲端渲染同自動語音轉字未有。</p>
-          {videoUrl ? <video src={videoUrl} controls style={{ width: '100%', borderRadius: 16 }} /> : null}
-        </div>
+          <p>{note}</p>
+          <p>剪完約 {duration.toFixed(1)} 秒。雲端渲染同自動語音轉字未有。</p>
+          {videoUrl ? <video src={videoUrl} controls /> : null}
+        </section>
       </div>
     </div>
   )
 }
-
