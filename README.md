@@ -1,3 +1,16 @@
+# 出片啦
+
+香港短片剪輯台。寫幾行大綱就砌到一條動畫分鏡；有片就標靜音、改字幕，再喺瀏覽器下載成片或者剪接表。雲端大批渲染同自動語音轉字未有。
+
+今晚食乜留喺 [`archive/tonight-eat`](https://github.com/ezggj/talktgtla/tree/archive/tonight-eat)。
+
+```bash
+git fetch origin archive/tonight-eat
+git checkout archive/tonight-eat
+```
+
+打開 [http://localhost:3000](http://localhost:3000) 睇落地頁，[/studio](http://localhost:3000/studio) 試剪。
+
 # 試盤
 
 模擬盤。開波有 **100 萬港元虛擬資金**，可以買升、沽空、揀槓桿（最多 500 倍）。價錢跟公開市價，賺蝕同爆倉都係真數。唔係真錢，唔使登入，冇入金、出金、身份審查。

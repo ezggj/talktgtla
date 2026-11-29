@@ -1,5 +1,5 @@
-import { TonightHome } from '@/components/tonight/home'
+import { HomeFilm } from '@/components/film/home'
 
 export default function Home() {
-  return <TonightHome />
+  return <HomeFilm />
 }
